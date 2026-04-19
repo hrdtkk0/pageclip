@@ -444,6 +444,39 @@
     line-height: 1.5;
   }
 
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    color: var(--muted);
+    font-family: 'Unbounded', sans-serif;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .upload-btn:active { background: var(--border); }
+  .upload-btn.seed:hover, .upload-btn.seed:active { border-color: rgba(0,214,143,0.4); color: var(--seed); }
+  .upload-btn.addr:hover, .upload-btn.addr:active { border-color: rgba(255,112,112,0.4); color: var(--addr); }
+
+  input[type=file] { display: none; }
+
+  .editor-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
   .saved-toast {
     position: fixed;
     bottom: 80px;
@@ -548,13 +581,21 @@
 <!-- EDITOR PAGE -->
 <div class="page" id="page-editor">
   <div class="editor-section">
-    <div class="editor-label seed">🌱 seeds.txt <span id="seedCount">0 строк</span></div>
+    <div class="editor-label-row">
+      <div class="editor-label seed" style="margin-bottom:0">🌱 seeds.txt <span id="seedCount">0 строк</span></div>
+      <label class="upload-btn seed" for="seedFile">📂 Загрузить .txt</label>
+      <input type="file" id="seedFile" accept=".txt,text/plain" onchange="loadFile(event,'seeds')">
+    </div>
     <textarea id="seedsInput" placeholder="Вставьте сюда содержимое seeds.txt&#10;Каждая строка = одна seed-фраза&#10;&#10;пример:&#10;word1 word2 word3 ... word12&#10;alpha beta gamma delta ..." rows="8"></textarea>
     <div class="editor-hint">Каждая строка — отдельная запись. Пустые строки игнорируются.</div>
   </div>
 
   <div class="editor-section">
-    <div class="editor-label addr">📍 addr.txt <span id="addrCount">0 строк</span></div>
+    <div class="editor-label-row">
+      <div class="editor-label addr" style="margin-bottom:0">📍 addr.txt <span id="addrCount">0 строк</span></div>
+      <label class="upload-btn addr" for="addrFile">📂 Загрузить .txt</label>
+      <input type="file" id="addrFile" accept=".txt,text/plain" onchange="loadFile(event,'addr')">
+    </div>
     <textarea id="addrInput" placeholder="Вставьте сюда содержимое addr.txt&#10;Каждая строка = один адрес&#10;&#10;пример:&#10;0x1A2b3C4d5E6f...&#10;0xDeadBeef1234..." rows="8"></textarea>
     <div class="editor-hint">Каждая строка — отдельная запись. Пустые строки игнорируются.</div>
   </div>
@@ -567,6 +608,27 @@
 
 <script>
 let seeds = [], addrs = [], step = 0, seedsCopied = 0, addrsCopied = 0;
+
+function loadFile(event, type) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    const lines = parseLines(text);
+    if (type === 'seeds') {
+      document.getElementById('seedsInput').value = text;
+      document.getElementById('seedCount').textContent = lines.length + ' строк';
+      showToast('seeds.txt загружен: ' + lines.length + ' строк');
+    } else {
+      document.getElementById('addrInput').value = text;
+      document.getElementById('addrCount').textContent = lines.length + ' строк';
+      showToast('addr.txt загружен: ' + lines.length + ' строк');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
 
 function load() {
   seeds = JSON.parse(localStorage.getItem('cc_seeds') || '[]');
